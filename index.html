@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Scam Check (beta)</title>
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0b4f9c">
+<meta name="claude:search" content="A large-print scam checker for older adults. Answer yes or no questions or paste a suspicious message to see warning signs, and keep a trusted person’s number handy.">
+<style>
+:root{--bg:#f3f7fa;--fg:#10233f;--card:#fff;--blue:#0b4f9c;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0c1626;--fg:#eef4ff;--card:#182740;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0c1626;--fg:#eef4ff;--card:#182740;color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font:22px/1.45 Arial,sans-serif}
+main{max-width:520px;margin:auto;padding:20px}
+h1{font-size:34px;line-height:1.15}
+button,a.b,input,textarea{box-sizing:border-box;width:100%;font:inherit;border:3px solid var(--fg);border-radius:18px;padding:18px;margin:8px 0;background:var(--card);color:var(--fg);display:block;text-align:center;text-decoration:none}
+button,a.b{font-weight:bold;cursor:pointer;min-height:72px}
+.p{background:var(--blue);color:#fff;border-color:var(--blue);font-size:28px}
+.r{border:5px solid;border-radius:18px;padding:16px;background:var(--card)}
+</style></head><body><main id="m" aria-live="polite"></main><script>
+const m=document.getElementById('m');let c={name:'',phone:''},kind,i,hits;
+try{c=JSON.parse(localStorage.getItem('c'))||c}catch(e){}
+const esc=s=>String(s).replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+const Q={
+msg:[['Does it ask for money, gift cards, or cryptocurrency?',3],['Does it ask for a password, code, or bank or Social Security number?',3],['Does it rush or threaten you?',2],['Does it ask you to tap a link or call a number in the message?',1]],
+call:[['Did they ask for money, gift cards, or cryptocurrency?',3],['Did they ask for a code, password, or bank number?',3],['Did they want to control your computer or phone?',3],['Did they say to keep it secret or act right now?',2]],
+love:[['Have they asked you for money or gifts?',3],['Have they talked about investing or cryptocurrency?',3],['Have they asked you to keep the relationship private?',2],['Have you never met them in person?',1]]};
+const W=[[/gift ?card|bitcoin|crypto|wire|zelle|money order/i,3,'Asks for a hard-to-reverse kind of payment'],[/password|verification code|one.time code|social security|bank account/i,3,'Mentions private information'],[/urgent|immediately|suspended|locked|arrest|warrant|final notice/i,2,'Tries to rush or frighten you'],[/https?:|www\.|click|tap here/i,1,'Wants you to open a link'],[/prize|winner|lottery|refund|inheritance/i,2,'Promises unexpected money']];
+function show(h){speechSynthesis?.cancel();m.innerHTML=h;scrollTo(0,0)}
+function btn(t,f,k=''){return `<button class="${k}" onclick="${f}">${t}</button>`}
+const back=()=>btn('Go to start','home()');
+const call=()=>c.phone?`<a class="b" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">Call ${esc(c.name)}<br>${esc(c.phone)}</a>`:btn('Add a trusted person','setup()');
+function home(){show(`<h1>Not sure? Check it first.</h1>${btn('Is this a scam?','pick()','p')}${call()}${btn('I already sent money or information','help()')}${c.phone?btn('Change trusted person','setup()'):''}`)}
+function pick(){show(`<h1>What happened?</h1>${btn('A text or email',"start('msg')")}${btn('A phone call',"start('call')")}${btn('Someone I met online',"start('love')")}${back()}`)}
+function start(k){kind=k;i=0;hits=[];if(k!='msg')return ask();
+show(`<h1>Paste the message</h1><textarea id="t" rows="6" aria-label="Message"></textarea>${btn('Next','scan()','p')}${btn('I can’t paste it','ask()')}${back()}`)}
+function scan(){const t=document.getElementById('t').value;W.forEach(w=>{if(w[0].test(t))hits.push([w[2],w[1]])});ask()}
+function ask(){const q=Q[kind][i];if(!q)return result();
+show(`<p>Question ${i+1} of ${Q[kind].length}</p><h1>${q[0]}</h1>${btn('Yes','ans(1)','p')}${btn('No','ans(0)')}${btn('I’m not sure','ans(2)')}${btn('Read it to me','say()')}${back()}`)}
+function say(){speechSynthesis?.cancel();speechSynthesis?.speak(new SpeechSynthesisUtterance(m.querySelector('h1').textContent))}
+function ans(a){const q=Q[kind][i++];if(a)hits.push([(a==2?'Not sure: ':'Yes: ')+q[0],a==2?1:q[1]]);ask()}
+const Y=[[/invest/i,'Fake investment sites can show profits that do not exist, to get you to send more.'],[/secret|private\?/i,'Secrecy stops family or your bank from warning you.'],[/control your/i,'With control of your device, they can get into your accounts.'],[/password|private info|bank/i,'With these details they can get into your accounts or pose as you.'],[/money|payment/i,'Gift cards, wires and cryptocurrency are hard to trace and very hard to get back.'],[/rush|threaten|act right/i,'Pressure is meant to stop you from thinking or checking.'],[/link/i,'A link or number can lead to a fake company run by the scammer.'],[/met them/i,'Scammers can use fake photos and often avoid meeting.'],[/unexpected/i,'A surprise reward is often bait to get a fee or your details.']];
+const why=t=>(Y.find(y=>y[0].test(t))||[0,''])[1];
+function result(){const s=hits.reduce((n,h)=>n+h[1],0);
+const r=s>=3?['⛔ Stop','#c62828','Do not pay, reply, or share anything. Hang up or stop writing.']:s?['⚠️ Be careful','#b26a00','Check with someone you trust before doing anything.']:['No warning signs found','#56708f','This does not prove it is safe. Never send money or codes without checking.'];
+show(`<div class="r" style="border-color:${r[1]}"><h1>${r[0]}</h1><p>${r[2]}</p></div>${hits.length?'<ul>'+hits.map(h=>'<li><b>'+h[0]+'</b><br>'+why(h[0])+'</li>').join('')+'</ul>':''}${call()}${back()}`)}
+function help(){show(`<h1>Act now. This is not your fault.</h1><p>1. Call your bank using the number on your card.<br>2. Change any password you shared.<br>3. Get help reporting it.</p><a class="b" href="tel:8333728311">Elder Fraud Hotline (US)<br>833-372-8311</a><p>Monday to Friday, 10 a.m. to 6 p.m. Eastern. Or report at reportfraud.ftc.gov</p>${call()}${back()}`)}
+function setup(){show(`<h1>Your trusted person</h1><label>Name<input id="n" value="${esc(c.name)}"></label><label>Phone<input id="ph" type="tel" value="${esc(c.phone)}"></label><p id="e"></p>${btn('Save','save()','p')}${back()}`)}
+function save(){const n=document.getElementById('n').value.trim(),p=document.getElementById('ph').value.trim();if(!n||!p){document.getElementById('e').textContent='Please fill in both boxes.';return}c={name:n,phone:p};try{localStorage.setItem('c',JSON.stringify(c))}catch(e){}home()}
+home();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
